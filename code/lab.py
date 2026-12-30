@@ -21,9 +21,14 @@ elif cmd=='seed':
     for k,v in read('terms').items():
         db.put_item(TableName=name,Item={'term':{'S':k},'meaning':{'S':v}},ConditionExpression='attribute_not_exists(term)')
         print(k,'→',v)
-elif cmd=='function':
+elif cmd in ('function','update'):
     buf=io.BytesIO()
     with zipfile.ZipFile(buf,'w') as z:z.write('code/worker.py','worker.py')
+    if cmd=='update':
+        lf.update_function_code(FunctionName=name,ZipFile=buf.getvalue())
+        lf.get_waiter('function_updated_v2').wait(FunctionName=name)
+        print('ContextPilot updated')
+        sys.exit()
     logs.create_log_group(logGroupName=group)
     logs.put_retention_policy(logGroupName=group,retentionInDays=1)
     lf.create_function(FunctionName=name,Role=role+'Worker',Runtime='python3.13',Handler='worker.lambda_handler',Timeout=30,MemorySize=256,Code={'ZipFile':buf.getvalue()})
@@ -39,7 +44,7 @@ elif cmd=='probe':
 elif cmd=='flow':
     definition=pathlib.Path('code/workflow.json').read_text().replace('ACCOUNT_ID',account)
     sf.create_state_machine(name=name,roleArn=role+'Flow',definition=definition,type='STANDARD')
-    print(name,'Standard · 8 tasks · timeout 240 s')
+    print(name,'Standard · 9 tasks · timeout 240 s')
 elif cmd=='run':
     case=sys.argv[2]
     execution=sf.start_execution(stateMachineArn=arn,name=case+'-'+str(int(time.time())),input=json.dumps(read(case)))['executionArn']

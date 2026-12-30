@@ -84,7 +84,7 @@
           "JitterStrategy": "FULL"
         }
       ],
-      "Next": "Enriched"
+      "Next": "Expand"
     },
     "Enriched": {
       "Type": "Task",
@@ -169,6 +169,27 @@
         }
       ],
       "End": true
+    },
+    "Expand": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:us-east-1:ACCOUNT_ID:function:ContextPilot",
+      "Parameters": {
+        "action": "expand",
+        "data.$": "$"
+      },
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 2,
+          "BackoffRate": 2,
+          "JitterStrategy": "FULL"
+        }
+      ],
+      "Next": "Enriched"
     }
   }
 }

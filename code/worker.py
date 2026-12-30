@@ -37,10 +37,14 @@ def lambda_handler(event,context):
         d['entities']=[x['Text'] for x in nlp.detect_entities(**args)['Entities']]
         d['priority']='HIGH' if 'URGENTE' in d['clean'].upper() else 'NORMAL'
     elif action=='rewrite':
-        d['micro']=ask('micro','Resuma o chamado em uma frase em português. Preserve siglas, tentativas e fatos. Não responda nem expanda siglas.',d['clean'])
+        d['micro']=ask('micro','Resuma o chamado em uma frase em português. Preserve siglas, tentativas e fatos. Não responda nem expanda siglas.',d.get('expanded',d['clean']))
+    elif action=='expand':
+        d['expanded']=re.sub(r'\b[A-Z]{2,5}\b',lambda m:d['dictionary'].get(m[0],m[0]),d['clean'])
     elif action in 'ABCD' and len(action)==1:
         p={'ticket':d['ticket'] if action=='A' else d['clean']}
-        if action in 'CD':p['dictionary']=d['dictionary']
+        if action in 'CD':
+            if 'expanded' in d:p['ticket']=d['expanded']
+            else:p['dictionary']=d['dictionary']
         if action=='D':
             p.update(summary=d['micro']['text'],sentiment=d['sentiment'],entities=d['entities'],priority=d['priority'])
         d[action]=ask('lite',RULE,p)
